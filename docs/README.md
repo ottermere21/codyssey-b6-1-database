@@ -89,9 +89,26 @@
 
 ### 3) `SELECT` / `INSERT` / `UPDATE` / `DELETE`의 사용 시점
 * **`SELECT`**: 저장된 데이터를 조건(`WHERE`)·정렬(`ORDER BY`)·개수 제한(`LIMIT`)에 맞춰 조회할 때 사용합니다.
+  ```sql
+  SELECT name, breed, age_months FROM animal
+  WHERE status = 'WAITING' ORDER BY age_months ASC;
+  ```
 * **`INSERT`**: 새로운 동물 구조 등록, 입양 희망자 가입, 신청서 접수 등 새 행을 추가할 때 사용합니다. (FK 무결성 때문에 반드시 **부모 테이블 → 자식 테이블** 순서로 입력)
+  ```sql
+  INSERT INTO animal (name, species, breed, age_months, gender, rescued_at)
+  VALUES ('밤비', '강아지', '시바견', 12, 'M', '2026-05-15');
+  ```
 * **`UPDATE`**: 입양 승인(`APPROVED`) 후 상태와 완료일(`adopted_at`)을 `COMPLETED` / `ADOPTED`로 바꾸는 등 기존 행의 값을 변경할 때 사용합니다.
+  ```sql
+  UPDATE adoption
+  SET adoption_status = 'COMPLETED', adopted_at = '2026-05-10'
+  WHERE animal_id = 4 AND adoption_status = 'APPROVED';
+  ```
 * **`DELETE`**: 반려(`REJECTED`)된 입양 신청 기록을 정리하는 등 더 이상 유지하지 않을 행을 삭제할 때 사용합니다. (자식이 참조 중인 부모 행은 FK 제약에 의해 삭제가 차단됨)
+  ```sql
+  DELETE FROM adoption
+  WHERE adoption_status = 'REJECTED';
+  ```
 
 
 ### 4) `JOIN`과 `GROUP BY`로 연결된 데이터를 한 번에 뽑는 방법
@@ -102,6 +119,8 @@
   * `INNER JOIN`: 양쪽에 모두 매칭되는 데이터만 조회 (예: 입양 신청된 동물 + 신청자 이름 함께 보기)
   * `LEFT JOIN`: 왼쪽 테이블을 모두 유지하며 조회 (예: 아직 입양 신청이나 진료 기록이 0건인 `하늘` 같은 동물까지 빠짐없이 확인)
 * **`GROUP BY` (그룹별 요약 집계)**: 특정 컬럼(`species`, `vet_name`, `adoption_status`)을 기준으로 행을 묶은 뒤 `COUNT`, `SUM`, `AVG`로 건수·합계·평균을 한 번의 쿼리로 계산합니다.
+
+![GROUP BY 동작 원리](./group_by_example.png)
 
 ### 5) 실무에서 흔한 요구(검색 / 정렬 / 집계 / 랭킹) 해결 패턴
 * **검색·필터링**: `WHERE` 조건을 조합해 원하는 대상만 추출
