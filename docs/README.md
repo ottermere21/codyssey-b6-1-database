@@ -163,10 +163,25 @@
 
 ## 5. 실행 및 검증 방법
 
-프로젝트 루트 디렉터리에서 아래 순서대로 실행하면 DB 생성부터 결과 캡처까지 재현할 수 있습니다.
+프로젝트 루트 디렉터리에서 실행하면 DB 생성부터 결과 캡처까지 재현할 수 있습니다.
 
-- `-box`: 쿼리 실행 결과를 5|보리|말티즈 같은 기본 텍스트 대신 선(╭───┬───╮)으로 그려진 표(박스) 형태로 깔끔하게 출력
-- `-echo`: 결과만 출력하지 않고 방금 실행한 SQL 문장(주석 포함)도 결과 바로 위에 그대로 같이 출력
+* **`-box`**: 쿼리 실행 결과를 `5|보리|말티즈` 같은 기본 텍스트 대신 선(`╭───┬───╮`)으로 그려진 표(박스) 형태로 깔끔하게 출력
+* **`-echo`**: 결과만 출력하지 않고 방금 실행한 SQL 문장(주석 포함)도 결과 바로 위에 그대로 같이 출력
+
+### 한 번에 실행하기 (다른 맥북에서 바로 복사·실행)
+
+macOS에는 `sqlite3`가 기본 내장되어 있으므로, 저장소를 클론한 뒤 프로젝트 루트에서 아래 명령어를 그대로 복사해 실행하면 DB 초기화부터 결과 생성·행 수 확인까지 한 번에 재현됩니다.
+
+```bash
+mkdir -p results && rm -f animal_adoption.db && \
+sqlite3 animal_adoption.db < sql/01_schema.sql && \
+sqlite3 animal_adoption.db < sql/02_seed_data.sql && \
+sqlite3 -box -echo animal_adoption.db < sql/03_queries.sql > results/query_results.txt && \
+sqlite3 -box -echo animal_adoption.db < sql/04_bonus.sql > results/bonus_results.txt 2>&1; \
+sqlite3 -box animal_adoption.db "SELECT 'animal' AS tbl, COUNT(*) AS cnt FROM animal UNION ALL SELECT 'adopter', COUNT(*) FROM adopter UNION ALL SELECT 'adoption', COUNT(*) FROM adoption UNION ALL SELECT 'medical_record', COUNT(*) FROM medical_record;"
+```
+
+### 단계별 수동 실행
 
 ```bash
 # 1. 스키마 생성
