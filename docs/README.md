@@ -104,9 +104,28 @@
 * **`GROUP BY` (그룹별 요약 집계)**: 특정 컬럼(`species`, `vet_name`, `adoption_status`)을 기준으로 행을 묶은 뒤 `COUNT`, `SUM`, `AVG`로 건수·합계·평균을 한 번의 쿼리로 계산합니다.
 
 ### 5) 실무에서 흔한 요구(검색 / 정렬 / 집계 / 랭킹) 해결 패턴
-* **검색·필터링**: `WHERE status = 'WAITING' AND species = '강아지'`처럼 조건을 조합해 원하는 대상만 추출
-* **정렬·랭킹(TOP N)**: `ORDER BY rescued_at DESC LIMIT 5` 또는 `ORDER BY total_medical_cost DESC`로 최신순·고액순 상위 목록 도출
-* **미처리 대상 찾기**: `LEFT JOIN ... WHERE ap.id IS NULL` 또는 `NOT IN` / `NOT EXISTS` 서브쿼리로 신청 이력이 없는 대기 동물 탐색
+* **검색·필터링**: `WHERE` 조건을 조합해 원하는 대상만 추출
+  ```sql
+  SELECT name, breed, age_months FROM animal
+  WHERE status = 'WAITING' AND species = '강아지';
+  ```
+* **정렬·랭킹(TOP N)**: `ORDER BY`와 `LIMIT`으로 최신순·상위 목록 도출
+  ```sql
+  SELECT name, rescued_at FROM animal
+  WHERE status = 'WAITING'
+  ORDER BY rescued_at DESC LIMIT 5;
+  ```
+* **그룹별 집계**: `GROUP BY`와 `COUNT`·`SUM`·`AVG`로 통계 계산
+  ```sql
+  SELECT vet_name, COUNT(*) AS cnt, SUM(cost) AS total_cost
+  FROM medical_record
+  GROUP BY vet_name;
+  ```
+* **미처리 대상 찾기**: `LEFT JOIN ... IS NULL` 또는 `NOT IN` 서브쿼리로 신청 이력이 없는 동물 탐색
+  ```sql
+  SELECT id, name FROM animal
+  WHERE id NOT IN (SELECT DISTINCT animal_id FROM adoption);
+  ```
 
 ### 6) 인덱스가 필요한 이유와 적용하기 좋은 컬럼
 * **필요성**: 데이터가 수십만 건으로 늘어나면 조건에 맞는 행을 찾기 위해 테이블 전체를 처음부터 끝까지 읽는 **Full Table Scan**이 발생해 느려집니다. 인덱스는 책의 찾아보기(색인)처럼 별도의 정렬된 구조를 만들어 탐색 속도를 높입니다. (단, `INSERT`/`UPDATE`/`DELETE` 시 인덱스도 함께 갱신해야 하므로 꼭 필요한 컬럼에만 생성)
