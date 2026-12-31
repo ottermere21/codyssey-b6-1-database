@@ -146,7 +146,26 @@
   WHERE id NOT IN (SELECT DISTINCT animal_id FROM adoption);
   ```
 
-### 6) 인덱스가 필요한 이유와 적용하기 좋은 컬럼
+### 6) NOT IN , NOT EXISTS
+* ** `NOT IN` **: 안쪽 쿼리가 먼저 값 목록을 다 뽑아두고, 내 id가 그 목록에 없는지 비교
+  ```sql
+  -- 1) 먼저 (1, 2, 4, 5, 7, 8, 10) 목록을 만들고
+  -- 2) a.id가 여기에 없는 동물만 남김
+  WHERE a.id NOT IN (SELECT DISTINCT animal_id FROM adoption)
+  ```
+* ** `NOT EXISTS` **: 바깥쪽 animal을 1마리씩 꺼내서, 안쪽 쿼리에 넣어 "이 동물 신청 기록이 1건이라도 있나?"를 매번 검사
+  ```sql
+  -- 각 동물마다 "너 입양 기록 있니?"라고 물어보는 방식
+  SELECT a.name 
+  FROM animal a
+  WHERE NOT EXISTS (
+      SELECT 1 
+      FROM adoption ad 
+      WHERE ad.animal_id = a.id
+  );
+  ```
+
+### 7) 인덱스가 필요한 이유와 적용하기 좋은 컬럼
 * **필요성**: 데이터가 수십만 건으로 늘어나면 조건에 맞는 행을 찾기 위해 테이블 전체를 처음부터 끝까지 읽는 **Full Table Scan**이 발생해 느려집니다. 인덱스는 책의 찾아보기(색인)처럼 별도의 정렬된 구조를 만들어 탐색 속도를 높입니다. (단, `INSERT`/`UPDATE`/`DELETE` 시 인덱스도 함께 갱신해야 하므로 꼭 필요한 컬럼에만 생성)
 * **적용하기 좋은 컬럼**: `WHERE` 조건이나 `JOIN` 연결에 자주 쓰이고 값의 중복도가 낮은(카디널리티가 높은) 컬럼이 적합합니다. 반대로 `animal.gender` (`'M'`, `'F'` 2가지뿐)처럼 값의 종류가 너무 적은 컬럼은 인덱스를 걸어도 효과가 적습니다.
 * **구체적 예시 (`idx_adoption_animal_id`)**:
